@@ -30,11 +30,14 @@ jobs:
         run: docker run --rm --privileged tonistiigi/binfmt:qemu-v10.0.4-56@sha256:30cc9a4d03765acac9be2ed0afc23af1ad018aed2c28ea4be8c2eb9afe03fbd1 --install s390x
       - name: Run tests
         run: |
-          docker run --rm --platform linux/s390x -v "$PWD/dist:/dist:ro" debian:trixie bash -euxc '
+          docker run --rm --platform linux/s390x \
+            -v "$PWD/dist:/dist:ro" -v "$PWD/nibabel-data:/nibabel-data:ro" -e NIBABEL_DATA_DIR=/nibabel-data \
+            debian:trixie bash -euxc '
             apt-get update -q
             apt-get install -qy --no-install-recommends python3-venv python3-numpy python3-scipy python3-h5py python3-pydicom python3-pil
             python3 -m venv --system-site-packages /venv
-            /venv/bin/pip install -q "$(ls /dist/*.whl)[test]"
-            /venv/bin/python -c "import sys, numpy; print(sys.byteorder, sys.version, numpy.__version__); assert sys.byteorder == \"big\""
-            /venv/bin/python -m pytest --pyargs nibabel -n 4 -ra
+            export PATH="/venv/bin:$PATH"
+            pip install -q "$(ls /dist/*.whl)[test]"
+            python -c "import sys, numpy; print(sys.byteorder, sys.version, numpy.__version__); assert sys.byteorder == \"big\""
+            python -m pytest --pyargs nibabel -n 4 -ra
           '
