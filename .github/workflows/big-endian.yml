@@ -19,9 +19,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: recursive
           fetch-depth: 0
           persist-credentials: false
+      - name: Fetch test data
+        # Tests skip data sets that are missing, so one unavailable host is not fatal
+        run: |
+          git config --file .gitmodules --get-regexp 'path$' | while read -r _ path; do
+            timeout 120 git submodule update --init --depth 1 "$path" < /dev/null ||
+              echo "::warning::Could not fetch $path"
+          done
       - name: Setup uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Build wheel
