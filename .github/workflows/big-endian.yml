@@ -1,0 +1,40 @@
+name: Big-endian tests
+
+# Run the test suite on s390x, emulated with QEMU, to catch byte-order bugs (gh-1277).
+# NumPy, SciPy and h5py have no s390x wheels on PyPI, so they come from Debian.
+
+on:
+  push:
+    branches:
+      - ci-big-endian
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  s390x:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Setup uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Build wheel
+        run: uv build --wheel
+      - name: Enable s390x emulation
+        run: docker run --rm --privileged tonistiigi/binfmt:qemu-v10.0.4-56@sha256:30cc9a4d03765acac9be2ed0afc23af1ad018aed2c28ea4be8c2eb9afe03fbd1 --install s390x
+      - name: Run tests
+        run: |
+          docker run --rm --platform linux/s390x -v "$PWD/dist:/dist:ro" debian:trixie bash -euxc '
+            apt-get update -q
+            apt-get install -qy --no-install-recommends python3-venv python3-numpy python3-scipy python3-h5py python3-pydicom python3-pil
+            python3 -m venv --system-site-packages /venv
+            /venv/bin/pip install -q "$(ls /dist/*.whl)[test]"
+            /venv/bin/python -c "import sys, numpy; print(sys.byteorder, sys.version, numpy.__version__); assert sys.byteorder == \"big\""
+            /venv/bin/python -m pytest --pyargs nibabel -n 4 -ra
+          '
