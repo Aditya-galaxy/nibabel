@@ -1291,7 +1291,8 @@ def test_legacy_underscore_content():
 
     fobj = io.BytesIO()
     ext.write_to(fobj)
-    assert fobj.getvalue() == b'\x20\x00\x00\x00\x00\x00\x00\x00{"val": 1}' + bytes(14)
+    # Size and code are written in native byte order
+    assert fobj.getvalue() == np.array([32, 0], 'i4').tobytes() + b'{"val": 1}' + bytes(14)
 
 
 def test_extension_codes():
