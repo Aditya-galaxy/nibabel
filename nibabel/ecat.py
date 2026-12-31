@@ -51,7 +51,7 @@ import numpy as np
 from .arraywriters import make_array_writer
 from .fileslice import canonical_slicers, predict_shape, slice2outax
 from .spatialimages import SpatialHeader, SpatialImage
-from .volumeutils import array_from_file, make_dt_codes, native_code, swapped_code
+from .volumeutils import array_from_file, make_dt_codes, native_code
 from .wrapstruct import WrapStruct
 
 BLOCK_SIZE = 512
@@ -284,11 +284,13 @@ class EcatHeader(WrapStruct, SpatialHeader):
 
     @classmethod
     def guessed_endian(klass, hdr):
-        """Guess endian from MAGIC NUMBER value of header data"""
-        if hdr['sw_version'] == 74:
-            return native_code
-        else:
-            return swapped_code
+        """Guess endian from software version in header data
+
+        ECAT files are big-endian, and their software version varies.  Only
+        treat a file as little-endian if it has version 74 in that byte order.
+        """
+        little_endian = np.array(74, dtype='<u2').tobytes()
+        return '<' if hdr['sw_version'].tobytes() == little_endian else '>'
 
     @classmethod
     def default_structarr(klass, endianness=None):

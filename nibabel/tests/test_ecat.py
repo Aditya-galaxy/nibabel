@@ -67,6 +67,17 @@ class TestEcatHeader(tws._TestWrapStructBase):
         assert newhdr.get_filetype() == 'ECAT7_VOLUME16'
         assert newhdr.get_patient_orient() == 'ECAT7_Unknown_Orientation'
 
+    @pytest.mark.parametrize('sw_version', [0, 70, 72, 74])
+    def test_guessed_endian(self, sw_version):
+        # ECAT files are big-endian, whatever their software version
+        hdr = self.header_class(endianness='>')
+        hdr['sw_version'] = sw_version
+        hdr['num_frames'] = 2
+        hdr2 = self.header_class(hdr.binaryblock)
+        assert hdr2.endianness == '>'
+        assert hdr2['sw_version'] == sw_version
+        assert hdr2['num_frames'] == 2
+
     def test_update(self):
         hdr = self.header_class()
         assert hdr['num_frames'] == 0
