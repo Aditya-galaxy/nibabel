@@ -1,4 +1,4 @@
-name: Big-endian tests
+name: ECAT check (temporary)
 
 # Run the test suite on s390x, emulated with QEMU, to catch byte-order bugs (gh-1277).
 # NumPy, SciPy and h5py have no s390x wheels on PyPI, so they come from Debian.
@@ -6,7 +6,7 @@ name: Big-endian tests
 on:
   push:
     branches:
-      - ci-big-endian
+      - tmp-ecat-check
   workflow_dispatch:
 
 permissions:
@@ -40,10 +40,11 @@ jobs:
             -v "$PWD/dist:/dist:ro" -v "$PWD/nibabel-data:/nibabel-data:ro" -e NIBABEL_DATA_DIR=/nibabel-data \
             debian:trixie bash -euxc '
             apt-get update -q
-            apt-get install -qy --no-install-recommends python3-venv python3-numpy python3-scipy python3-h5py python3-pydicom python3-pil
+            apt-get install -qy --no-install-recommends python3-venv python3-numpy python3-scipy
             python3 -m venv --system-site-packages /venv
             export PATH="/venv/bin:$PATH"
             pip install -q "$(ls /dist/*.whl)[test]"
             python -c "import sys, numpy; print(sys.byteorder, sys.version, numpy.__version__); assert sys.byteorder == \"big\""
-            python -m pytest --pyargs nibabel -n 4 -ra
+            for f in /nibabel-data/nipy-ecattest/*.v; do echo "HEADER $f $(od -An -tx1 -j46 -N2 $f)"; done
+            python -m pytest --pyargs nibabel.tests.test_ecat nibabel.tests.test_ecat_data -v -ra
           '
