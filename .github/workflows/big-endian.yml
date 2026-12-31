@@ -25,8 +25,11 @@ jobs:
         # Tests skip data sets that are missing, so one unavailable host is not fatal
         run: |
           git config --file .gitmodules --get-regexp 'path$' | while read -r _ path; do
-            timeout 120 git submodule update --init --depth 1 "$path" < /dev/null ||
+            timeout 120 git submodule update --init --depth 1 "$path" < /dev/null || {
               echo "::warning::Could not fetch $path"
+              # A partial clone leaves a .git file, and tests only skip empty directories
+              git submodule deinit --force "$path"
+            }
           done
       - name: Setup uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
